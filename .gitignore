@@ -1,0 +1,5 @@
+node_modules/
+pkg/
+dist/
+electron/WattWise3D.html
+*.png

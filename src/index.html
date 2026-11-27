@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>WattWise 3D — House Wiring & Solar Simulator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;font-family:'Segoe UI',system-ui,Arial,sans-serif;color:#e8eef7;user-select:none}
+#app{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;background:rgba(14,20,34,.86);border:1px solid rgba(255,255,255,.12);border-radius:12px;backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+button,select{font:inherit;font-size:13px;color:#e8eef7;background:#25304a;border:1px solid #3a4868;border-radius:8px;padding:5px 10px;cursor:pointer}
+button:hover{background:#2f3d5e}button.on{background:#1f8a4c;border-color:#2fbf6a}button.off{background:#5a2730;border-color:#8a3a46}button.trip{background:#a35a00;border-color:#ff9a20;animation:bl .5s infinite alternate}
+button.danger{background:#7a1f2a}button.warnb{background:#8a5a00}button.big{font-size:16px;padding:8px 18px}
+@keyframes bl{to{filter:brightness(1.5)}}
+#top{top:10px;left:10px;right:10px;padding:6px 8px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}#top button{padding:4px 8px}
+#lvlTitle{font-weight:700;font-size:14px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}#clock{font-weight:700;min-width:130px;text-align:center;font-size:15px}
+#left{top:66px;left:10px;width:300px;max-height:calc(100% - 250px);overflow:auto;padding:12px}
+#left h4{margin:4px 0 8px;font-size:13px;letter-spacing:.06em;color:#9fb3d6;text-transform:uppercase;cursor:pointer}
+.goal{padding:6px 6px 6px 28px;position:relative;font-size:13px;border-radius:6px;margin-bottom:3px;background:rgba(255,255,255,.03)}
+.goal .ck{position:absolute;left:7px;top:7px;width:14px;height:14px;border:2px solid #61718f;border-radius:50%}
+.goal.done{color:#9ff0b8}.goal.done .ck{background:#2fbf6a;border-color:#2fbf6a}.goal.done .ck:after{content:'✓';position:absolute;left:1px;top:-4px;font-size:12px;color:#fff}
+.iss{font-size:12px;padding:5px 6px;border-radius:6px;margin-bottom:3px;background:rgba(255,190,60,.08)}.iss.error{background:rgba(255,60,60,.15);color:#ffb3b3}.iss.info{background:rgba(80,160,255,.1)}
+#stats{bottom:64px;left:10px;width:300px;padding:10px 12px;font-size:13px}
+#stats table{width:100%;border-collapse:collapse}#stats td{padding:2px 0}#stats td:last-child{text-align:right;font-weight:700}
+#bottom{bottom:10px;left:10px;right:10px;padding:8px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sep{width:1px;height:24px;background:#3a4868;margin:0 4px}
+#modeTip{margin-left:auto;font-size:13px;color:#ffe27a}
+#info{top:66px;right:10px;width:310px;max-height:calc(100% - 150px);overflow:auto;padding:12px;font-size:13px}
+#info h3{margin:0 0 8px}#info .row{display:flex;align-items:center;gap:6px;margin-bottom:5px}#info table td{padding:2px 6px 2px 0}
+.bar{display:inline-block;width:70px;height:8px;background:#222b3d;border-radius:4px;overflow:hidden;vertical-align:middle}.bar i{display:block;height:100%}
+.dim{color:#8e9bb5;font-size:12px}.good{color:#6ff09a}.warn{color:#ffcc55}.bad{color:#ff7070}
+#tip{position:fixed;pointer-events:none;background:rgba(0,0,0,.85);padding:6px 9px;border-radius:7px;font-size:12px;display:none;z-index:20;max-width:320px}
+.k{padding:1px 6px;border-radius:4px;font-weight:700}.k-L{background:#b5561d}.k-N{background:#1f6feb}.k-PE{background:#2ea043}.k-DCp{background:#e5262b}.k-DCn{background:#333;border:1px solid #777}
+#toasts{position:fixed;top:66px;left:50%;transform:translateX(-50%);width:560px;max-width:90vw;z-index:50;pointer-events:none}
+.toast{background:rgba(14,20,34,.93);border:1px solid #3a4868;border-left:5px solid #4a90ff;padding:9px 12px;border-radius:9px;margin-bottom:6px;font-size:14px;transition:opacity .7s,transform .7s;animation:tin .25s}
+.toast.zap,.toast.arc,.toast.boom,.toast.fire,.toast.melt,.toast.short{border-left-color:#ff4040;font-weight:700;font-size:15px}.toast.trip,.toast.spark,.toast.smoke{border-left-color:#ffaa20}.toast.meter{border-left-color:#ffe14d;font-weight:700}
+.toast.fade{opacity:0;transform:translateY(-8px)}@keyframes tin{from{transform:scale(.9);opacity:0}}
+.overlay{position:fixed;inset:0;background:rgba(5,8,16,.72);display:flex;align-items:center;justify-content:center;z-index:30}
+.overlay .card{background:#121a2c;border:1px solid #33415f;border-radius:16px;padding:24px 28px;max-width:640px;width:92vw;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.overlay h1{margin:4px 0 10px}.pre{white-space:pre-line;line-height:1.5}.row.center{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.diff{display:inline-block;font-size:12px;padding:2px 10px;border-radius:20px;background:#2f3d5e}
+.stars{font-size:40px;text-align:center;margin:8px}
+.hidden{display:none!important}
+#menu{background:radial-gradient(ellipse at top,rgba(30,50,90,.55),rgba(5,8,16,.88))}
+#menu .card{max-width:960px}#menu h1{font-size:34px;margin:0}#menu .sub{color:#9fb3d6;margin:4px 0 18px}
+#levels.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.lvl{background:#1a2440;border:1px solid #33415f;border-radius:12px;padding:12px;cursor:pointer;transition:transform .12s,background .12s}.lvl:hover{transform:translateY(-3px);background:#22305a}
+.lvl .ic{font-size:30px}.lvl .t{font-weight:700;margin:4px 0}.lvl .d{font-size:11px;display:inline-block;padding:1px 8px;border-radius:10px;background:#2f3d5e}.lvl .st{margin-top:6px;color:#ffd34d}
+.d-VeryEasy{background:#1f7a46!important}.d-Easy{background:#2a8a3a!important}.d-Medium{background:#8a7a1a!important}.d-Hard{background:#a2531a!important}.d-VeryHard{background:#a22a2a!important}.d-Expert{background:#6a2aa2!important}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:12}
+#legend{font-size:11px;display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#meterRead{font-weight:700;color:#ffe14d;background:#2a2a12;padding:4px 10px;border-radius:8px}
+#help .card table td{padding:2px 10px 2px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{font-size:14px}
+.tabbody{max-height:58vh;overflow:auto}
+.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin:8px 0}
+.jobcard{display:flex;gap:10px;align-items:center;background:#1a2440;border:1px solid #33415f;border-radius:12px;padding:10px}.jobcard>div:nth-child(2){flex:1;font-size:13px}.jobcard .ic{font-size:30px}.jobcard .pay{color:#ffd34d;font-weight:700}
+.jobcard.exam{border-color:#ff9a20;background:#33240f;margin:8px 0}.jobcard.daily{border-color:#5aa0ff;background:#13284a}
+.sw{width:36px;height:36px;border-radius:8px;border:2px solid #fff3}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.ach{display:flex;gap:10px;background:#1a2440;border-radius:10px;padding:8px;opacity:.55;font-size:13px}.ach.got{opacity:1;border:1px solid #ffd34d}.ach .ic{font-size:26px}.ach .pay{color:#ffd34d}
+.opts{display:grid;gap:8px;margin:12px 0}.opts button{text-align:left;font-size:15px;padding:10px}.opts button.x{opacity:.5}
+.review{background:#1a2440;border-left:4px solid #ffd34d;padding:8px 12px;border-radius:8px;margin:8px 0;font-size:15px}
+#timer{font-weight:700;background:#2a1a12;padding:4px 8px;border-radius:8px}#timer.bad{color:#ff7070;animation:bl .5s infinite alternate}
+.toast.win{border-left-color:#ffd34d;font-weight:700}
+#shop,#quiz{z-index:45}#news{z-index:46}
+input{font:inherit;color:#e8eef7;background:#25304a;border:1px solid #3a4868;border-radius:8px;padding:5px 8px}
+.wallet{font-weight:700;color:#ffd34d;background:#2a2412;padding:4px 10px;border-radius:8px}.walkb{background:#1d5fa8;border-color:#3a86d8}
+#info .x{float:right;cursor:pointer;padding:0 6px;color:#9fb3d6}
+.profile{background:#1a2440;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.lvl .pay{font-size:12px;color:#ffd34d;margin-top:4px}.lvl .need{font-size:12px;color:#ff9a9a}
+.paytag{font-size:16px;color:#ffd34d}
+.card.wide{max-width:980px}.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0}
+.item{background:#1a2440;border:1px solid #33415f;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:5px}.item.owned{border-color:#2fbf6a;background:#15301f}
+.item .ic{font-size:30px}.item .t{font-weight:700}.item .dsc{font-size:12px;color:#b5c2da;flex:1}.item button[disabled]{opacity:.45;cursor:not-allowed}
+table.pay{width:100%;border-collapse:collapse;margin:8px 0}table.pay td{padding:3px 0;border-bottom:1px solid #24304a}table.pay td:last-child{text-align:right}table.pay tr.tot td{font-weight:700;font-size:15px}
+#hotbar,#cross,#aim{display:none}
+body.walking #hotbar{display:flex}body.walking #cross,body.walking #aim{display:block}body.walking #bottom,body.walking #tip{display:none!important}body.walking #stats{bottom:96px}
+#hotbar{bottom:10px;left:50%;transform:translateX(-50%);padding:8px;gap:6px;align-items:center}
+.hb{width:64px;height:64px;border:2px solid #3a4868;border-radius:10px;background:#1a2236;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;position:relative;cursor:pointer}
+.hb b{position:absolute;top:2px;left:5px;font-size:11px;color:#9fb3d6}.hb span{font-size:10px;color:#cdd6e6}.hb.on{border-color:#ffd34d;background:#2e2a14;box-shadow:0 0 12px rgba(255,211,77,.4)}.hb.locked{opacity:.35}
+.hbinfo{font-size:12px;margin-left:8px;min-width:220px}
+#cross{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:9}
+#cross:before,#cross:after{content:'';position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 3px #000}#cross:before{left:10px;top:0;width:2px;height:22px}#cross:after{top:10px;left:0;width:22px;height:2px}
+#aim{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);background:rgba(0,0,0,.7);padding:5px 10px;border-radius:7px;font-size:13px;pointer-events:none;text-align:center;z-index:9;max-width:420px}#aim:empty{display:none!important}
+#lockHint{position:fixed;left:50%;top:40%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:10px 16px;border-radius:10px;pointer-events:none;z-index:9}
+#thermal{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(60,0,90,0) 40%,rgba(60,0,90,.45));box-shadow:inset 0 0 0 4px rgba(255,120,0,.5);z-index:8}
+</style></head><body>
+<div id="app"></div><div id="flash"></div><div id="tip"></div><div id="toasts"></div>
+<div id="top" class="panel">
+  <button id="menuBtn">☰ Menu</button><span id="lvlTitle">WattWise 3D</span>
+  <button id="briefBtn">📋 Job</button><span id="wallet" class="wallet">💰</span><button id="shopBtn">🧰 Shop</button><button id="walkBtn" class="walkb">🚶 Walk inside</button>
+  <span id="clock">—</span><span id="timer" class="hidden"></span><button id="inspectBtn" class="hidden warnb">👮 Call inspector</button>
+  <button id="pauseBtn" title="Space">⏸</button><button data-speed="1">1x</button><button data-speed="10">10x</button><button data-speed="60">60x</button><button data-speed="240">240x</button>
+  <div class="sep"></div><button id="gridBtn">🔌 Grid ON</button><button id="wxBtn">☀️ Sunny</button><button id="roofBtn" title="Roof view">🏠 Auto</button><button id="flowBtn" class="on" title="Show power flow (F)">⚡</button><button id="soundBtn" title="Sound">🔊</button><button id="helpBtn" title="Help">❓</button>
+</div>
+<div id="left" class="panel">
+  <h4>🎯 Goals</h4><div id="goals"></div>
+  <h4 id="issHead" style="margin-top:14px">🔍 Inspector <span id="issCount"></span></h4><div id="issues"></div>
+  <div id="legend"><span class="k k-L">L Line</span><span class="k k-N">N Neutral</span><span class="k k-PE">PE Ground</span><span class="k k-DCp">DC +</span><span class="k k-DCn">DC −</span></div>
+</div>
+<div id="stats" class="panel"><table>
+  <tr><td>🏠 House load</td><td id="sLoad">0 W</td></tr>
+  <tr><td>☀️ Solar used <span id="sPVa" class="dim"></span></td><td id="sPV">0 W</td></tr>
+  <tr><td>🔋 Battery</td><td id="sBat">—</td></tr>
+  <tr><td>🔌 From grid</td><td id="sGrid">0 W</td></tr>
+  <tr><td>Today kWh (use/solar/grid)</td><td id="sToday">0</td></tr>
+  <tr><td>💸 Electric bill</td><td id="sBill">₱0</td></tr>
+  <tr><td>🧾 Job costs (wire/repairs)</td><td id="sJob">₱0</td></tr>
+  <tr><td>❤️ Safety score</td><td id="sSafe">100</td></tr></table></div>
+<div id="info" class="panel hidden"></div>
+<div id="bottom" class="panel">
+  <button data-mode="wire" class="on" title="1">🔌 Wire</button><button data-mode="meter" title="2">📟 Multimeter</button><button data-mode="cut" title="3">✂️ Cut</button><button data-mode="clamp" title="4">🧲 Clamp</button>
+  <span style="margin-left:6px">Wire size:</span><select id="gauge"></select><button id="undoBtn" title="Ctrl+Z">↩ Undo</button>
+  <div class="sep"></div>
+  <button data-view="house">🏠 House</button><button data-view="panel">⚡ Panel</button><button data-view="utility">🔋 Inverter</button><button data-view="solar">☀️ Solar</button><button data-view="yard">🌳 Meter</button><button data-view="living">🛋️ Living</button><button data-view="kitchen">🍳 Kitchen</button><button data-view="bedroom">🛏️ Bedroom</button><button data-view="top">🗺️ Top</button>
+  <span id="meterRead" style="display:none">— V</span>
+  <span id="modeTip"></span><button id="restartBtn">🔄 Restart</button>
+</div>
+<div id="cross"></div><div id="aim"></div>
+<div id="lockHint" class="hidden">🖱️ Click the view to look around · Esc frees the mouse</div>
+<div id="thermal" class="hidden"></div>
+<div id="hotbar" class="panel">
+  <div class="hb on" data-hb="wire"><b>1</b>🔧<span>Stripper</span></div><div class="hb" data-hb="meter"><b>2</b>🖊️<span>Tester</span></div><div class="hb" data-hb="cut"><b>3</b>✂️<span>Cutter</span></div><div class="hb" data-hb="clamp"><b>4</b>🧲<span>Clamp</span></div><div class="hb" data-hb="thermal"><b>T</b>🌡️<span>Thermal</span></div><div class="hb" data-hb="ladder"><b>Q</b>🪜<span>Ladder</span></div>
+  <div class="hbinfo">Wire <b id="hbSize">2 mm²</b> <span class="dim">(Z / X)</span><br><span id="hbTip" class="dim"></span><br><span class="dim">WASD move · Shift run · E/click use · V overview</span></div>
+</div>
+<div id="shop" class="overlay hidden"></div><div id="news" class="overlay hidden"></div><div id="quiz" class="overlay hidden"></div>
+<div id="brief" class="overlay hidden"></div><div id="win" class="overlay hidden"></div>
+<div id="help" class="overlay hidden"><div class="card"><h1>❓ How to play</h1>
+<p><b>🚶 Walk inside (V):</b> WASD to move, mouse to look, click or E to use your tool. 1 stripper (wire) · 2 tester/multimeter · 3 cutter · 4 clamp meter · T thermal camera · Q ladder · Z/X wire size. Esc frees the mouse. You must stand close to what you touch, and use a ladder for high things.</p>
+<p><b>💰 Career:</b> jobs pay money (full pay at 3★). Wire costs money per metre. Repairs cost a lot! Buy tools in the 🧰 Shop.</p>
+<p><b>Overview mouse:</b> left-drag = rotate · right-drag = pan · wheel = zoom.<br><b>Wire:</b> click a terminal (colored ball), then click another. Hold <b>Shift</b> to chain wires. Right-click / Esc = cancel.<br><b>Switch things:</b> click breakers, switches, isolators, the meter lever. Click any device for details.<br><b>Keys:</b> 1 Wire · 2 Multimeter · 3 Cut · Space pause · Ctrl+Z undo · F flow.</p>
+<p><b>Moving dots</b> on wires show power flowing: <span style="color:#ffe14d">yellow = AC</span>, <span style="color:#ffa31a">orange = solar DC</span>, <span style="color:#33e0ff">cyan = battery DC</span>.</p>
+<p><b>Wire sizes in this game</b> (simplified — follow the Philippine Electrical Code in real work):</p>
+<table><tr><td>2.0 mm²</td><td>20 A</td><td>lights</td></tr><tr><td>3.5 mm²</td><td>30 A</td><td>outlets, aircon</td></tr><tr><td>4.0 mm² PV</td><td>35 A</td><td>solar strings</td></tr><tr><td>5.5 / 8.0 mm²</td><td>40 / 50 A</td><td>big loads, ground</td></tr><tr><td>14 mm²</td><td>70 A</td><td>60A service / inverter AC</td></tr><tr><td>50 mm²</td><td>150 A</td><td>battery cables</td></tr></table>
+<p><b>What blows up 💥:</b> L touching N (short) · grid into inverter output (backfeed) · too many panels in series (&gt;500V) · reversed solar or battery polarity · battery + to − · AC into DC terminals · thin wire on a big breaker (melts) · touching live wires (zap).</p>
+<p class="dim">Training game only. Real electrical work must be done by a licensed electrician following the PEC and local rules.</p>
+<div class="row center"><button id="helpClose" class="on">Got it</button></div></div></div>
+<div id="menu" class="overlay"><div class="card"><h1>⚡ WattWise 3D</h1><div class="sub">You're a solar electrician. Take jobs, earn money, buy better tools, become a Master Solar Pro.</div>
+<div id="profile" class="profile"></div><div id="tabs" class="tabs"></div><div id="levels" class="grid"></div><div class="row center"><button id="resume">▶ Resume</button><button id="menuShop">🧰 Tool Shop</button><button id="newsBtn">📰 What's new</button><button id="resetCareer" class="danger">Reset career</button></div>
+<p class="dim" style="text-align:center;margin-top:12px">Progress saves on this computer. Training game — not a substitute for a licensed electrician. · <span id="verTag"></span></p></div></div>
+<script>/*BUNDLE*/</script>
+</body></html>
